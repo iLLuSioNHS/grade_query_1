@@ -11,7 +11,7 @@ pip install -r requirements.txt
 python app.py
 # 打开 http://127.0.0.1:5000/
 
-# 冒烟测试（14 条，不碰 data/grades.json）
+# 冒烟测试（15 条，不碰 data/grades.json）
 python -m unittest discover -s tests -v
 ```
 
@@ -21,7 +21,7 @@ python -m unittest discover -s tests -v
 app.py                         入口：建 app、注册蓝图、404 处理、启动
 core/storage.py                JSON 读写（load_records / save_records）
 blueprints/entry.py            录入 / 与 /add（已完成）
-blueprints/query.py            查询 /query（已完成）
+blueprints/query.py            查询 /query（已完成，PR #3）
 blueprints/stats.py            统计 /stats（待实现，任务卡 B）
 templates/base.html            导航与共用样式
 templates/entry/index.html     录入页（已完成）
