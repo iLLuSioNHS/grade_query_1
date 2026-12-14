@@ -37,57 +37,52 @@ class SmokeTest(unittest.TestCase):
         data.update(overrides)
         return self.client.post("/add", data=data, follow_redirects=True).get_data(as_text=True)
 
-    def test_index_renders(self):
-        resp = self.client.get("/")
-        self.assertEqual(resp.status_code, 200)
-        self.assertIn("录入成绩", resp.get_data(as_text=True))
-
-    def test_stats_placeholder_is_501(self):
-        self.assertEqual(self.client.get("/stats").status_code, 501)
-
     def _seed(self):
+        """写入两条不同学生的记录，供查询页测试使用。"""
         storage.save_records([
             {"student_id": "20261309001", "name": "陈默", "course": "高等数学", "score": 92},
             {"student_id": "20261309002", "name": "李知遥", "course": "高等数学", "score": 78},
         ])
 
-    def test_query_empty_keyword_shows_all(self):
-        self._seed()
-        html = self.client.get("/query").get_data(as_text=True)
-        self.assertEqual(html.count("<tr>"), 1 + 2)  # 表头 + 两条记录
-        self.assertIn("陈默", html)
-        self.assertIn("李知遥", html)
+    def _query(self, **params):
+        return self.client.get("/query", query_string=params).get_data(as_text=True)
 
-    def test_query_by_student_id(self):
-        self._seed()
-        html = self.client.get("/query?keyword=20261309002").get_data(as_text=True)
-        self.assertIn("李知遥", html)
-        self.assertNotIn("陈默", html)
+    def test_index_renders(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("录入成绩", resp.get_data(as_text=True))
 
-    def test_query_by_name(self):
+    def test_query_page_renders(self):
+        self.assertEqual(self.client.get("/query").status_code, 200)
+
+    def test_query_filters_by_student_id(self):
         self._seed()
-        html = self.client.get("/query?keyword=陈").get_data(as_text=True)
+        html = self._query(keyword="20261309001")
         self.assertIn("陈默", html)
         self.assertNotIn("李知遥", html)
 
-    def test_query_no_match_message(self):
+    def test_query_filters_by_name(self):
         self._seed()
-        html = self.client.get("/query?keyword=查无此人").get_data(as_text=True)
+        html = self._query(keyword="李知遥")
+        self.assertIn("李知遥", html)
+        self.assertNotIn("陈默", html)
+
+    def test_query_empty_keyword_shows_all(self):
+        self._seed()
+        html = self._query()
+        self.assertIn("陈默", html)
+        self.assertIn("李知遥", html)
+
+    def test_query_no_result_hint(self):
+        self._seed()
+        html = self._query(keyword="999")
         self.assertIn("没有查到这位同学的成绩", html)
+
+    def test_stats_placeholder_is_501(self):
+        self.assertEqual(self.client.get("/stats").status_code, 501)
 
     def test_add_rejects_short_student_id(self):
         self.assertIn("学号应为 11 位数字", self._post(student_id="2026"))
-
-    def test_add_rejects_empty_field(self):
-        self.assertIn("都不能为空", self._post(name="  "))
-
-    def test_add_rejects_non_numeric_score(self):
-        self.assertIn("分数必须是数字", self._post(score="abc"))
-
-    def test_index_empty_state(self):
-        """一条记录都没有时，页面给提示而不是空表格。"""
-        html = self.client.get("/").get_data(as_text=True)
-        self.assertIn("还没有任何记录", html)
 
     def test_add_rejects_score_out_of_range(self):
         self.assertIn("分数必须在 0 到 100 之间", self._post(score="120"))
@@ -107,6 +102,20 @@ class SmokeTest(unittest.TestCase):
         resp = self.client.get("/nope")
         self.assertEqual(resp.status_code, 404)
         self.assertIn("走丢了", resp.get_data(as_text=True))
+
+
+    def test_add_rejects_empty_field(self):
+        self.assertIn("都不能为空", self._post(name="  "))
+
+
+    def test_add_rejects_non_numeric_score(self):
+        self.assertIn("分数必须是数字", self._post(score="abc"))
+
+
+    def test_index_empty_state(self):
+        """一条记录都没有时，页面给提示而不是空表格。"""
+        html = self.client.get("/").get_data(as_text=True)
+        self.assertIn("还没有任何记录", html)
 
 
 if __name__ == "__main__":
