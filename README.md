@@ -11,7 +11,7 @@ pip install -r requirements.txt
 python app.py
 # 打开 http://127.0.0.1:5000/
 
-# 冒烟测试（7 条，不碰 data/grades.json）
+# 冒烟测试（10 条，不碰 data/grades.json）
 python -m unittest discover -s tests -v
 ```
 
