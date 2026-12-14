@@ -42,9 +42,38 @@ class SmokeTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn("录入成绩", resp.get_data(as_text=True))
 
-    def test_placeholders_are_501(self):
-        self.assertEqual(self.client.get("/query").status_code, 501)
+    def test_stats_placeholder_is_501(self):
         self.assertEqual(self.client.get("/stats").status_code, 501)
+
+    def _seed(self):
+        storage.save_records([
+            {"student_id": "20261309001", "name": "陈默", "course": "高等数学", "score": 92},
+            {"student_id": "20261309002", "name": "李知遥", "course": "高等数学", "score": 78},
+        ])
+
+    def test_query_empty_keyword_shows_all(self):
+        self._seed()
+        html = self.client.get("/query").get_data(as_text=True)
+        self.assertEqual(html.count("<tr>"), 1 + 2)  # 表头 + 两条记录
+        self.assertIn("陈默", html)
+        self.assertIn("李知遥", html)
+
+    def test_query_by_student_id(self):
+        self._seed()
+        html = self.client.get("/query?keyword=20261309002").get_data(as_text=True)
+        self.assertIn("李知遥", html)
+        self.assertNotIn("陈默", html)
+
+    def test_query_by_name(self):
+        self._seed()
+        html = self.client.get("/query?keyword=陈").get_data(as_text=True)
+        self.assertIn("陈默", html)
+        self.assertNotIn("李知遥", html)
+
+    def test_query_no_match_message(self):
+        self._seed()
+        html = self.client.get("/query?keyword=查无此人").get_data(as_text=True)
+        self.assertIn("没有查到这位同学的成绩", html)
 
     def test_add_rejects_short_student_id(self):
         self.assertIn("学号应为 11 位数字", self._post(student_id="2026"))
